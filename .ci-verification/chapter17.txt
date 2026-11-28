@@ -1,0 +1,1 @@
+Exercise the unchanged complete pipeline against the final baseline.
