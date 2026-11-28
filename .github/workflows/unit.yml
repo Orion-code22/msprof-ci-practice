@@ -24,4 +24,3 @@ jobs:
         with:
           python-version: "3.11"
       - run: python3 ci_entry.py test
-      - run: exit 1
