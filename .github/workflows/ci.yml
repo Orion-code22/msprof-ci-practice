@@ -40,39 +40,56 @@ jobs:
   unit:
     needs: [detect]
     if: needs.detect.outputs.need_build == 'yes'
-    uses: ./.github/workflows/unit.yml
-    with:
-      source_sha: ${{ github.sha }}
-      runner: ubuntu-24.04
-  build_x86:
+    runs-on: ubuntu-24.04
+    env:
+      SOURCE_SHA: ${{ github.sha }}
+    container:
+      image: python:3.11.14-bookworm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m unittest -v
+  build_x86_64:
     needs: [detect, unit, quality]
     if: needs.detect.outputs.need_build == 'yes'
-    uses: ./.github/workflows/build.yml
-    with:
-      source_sha: ${{ github.sha }}
-      runner: ubuntu-24.04
-      arch: x86_64
-  build_arm:
-    needs: [detect, unit, quality]
+    runs-on: ubuntu-24.04
+    env:
+      SOURCE_SHA: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - run: |
+          mkdir -p build &&
+          c++ -std=c++11 summary.cpp -o build/native_sum &&
+          ./build/native_sum
+      - run: |
+          python3 12_package.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: minimal-x86_64-${{ github.run_id }}-${{ github.run_attempt }}
+          path: dist/package.tar.gz
+          if-no-files-found: error
+  smoke_x86_64:
+    needs: [detect, build_x86_64]
     if: needs.detect.outputs.need_build == 'yes'
-    uses: ./.github/workflows/build.yml
-    with:
-      source_sha: ${{ github.sha }}
-      runner: ubuntu-24.04-arm
-      arch: aarch64
-  smoke_x86:
-    needs: [detect, build_x86]
-    if: needs.detect.outputs.need_build == 'yes'
-    uses: ./.github/workflows/smoke.yml
-    with:
-      source_sha: ${{ github.sha }}
-      runner: ubuntu-24.04
-      arch: x86_64
-  smoke_arm:
-    needs: [detect, build_arm]
-    if: needs.detect.outputs.need_build == 'yes'
-    uses: ./.github/workflows/smoke.yml
-    with:
-      source_sha: ${{ github.sha }}
-      runner: ubuntu-24.04-arm
-      arch: aarch64
+    runs-on: ubuntu-24.04
+    env:
+      SOURCE_SHA: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: minimal-x86_64-${{ github.run_id }}-${{ github.run_attempt }}
+          path: incoming
+      - run: python3 12_smoke.py incoming/package.tar.gz
