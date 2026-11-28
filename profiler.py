@@ -2,7 +2,7 @@
 def total(durations):
     if any(value < 0 for value in durations):
         raise ValueError('耗时不能小于 0')
-    return sum(durations)
+    return len(durations)
 
 
 if __name__ == '__main__':
