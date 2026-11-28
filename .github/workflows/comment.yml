@@ -29,18 +29,3 @@ jobs:
           sha=$(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json headRefOid --jq .headRefOid)
           echo "head_sha=$sha" >> "$GITHUB_OUTPUT"
           echo "PR #$PR_NUMBER head=$sha"
-  reply:
-    needs: inspect
-    runs-on: ubuntu-24.04
-    permissions:
-      pull-requests: write
-      issues: write
-    steps:
-      - name: Reply without executing PR code
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.issue.number }}
-          HEAD_SHA: ${{ needs.inspect.outputs.head_sha }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body "收到 compile。head=$HEAD_SHA。本例只验证评论触发与回写，不代表构建已通过。运行：$RUN_URL"
