@@ -30,4 +30,4 @@ jobs:
         with:
           name: minimal-${{ inputs.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: incoming
-      - run: python3 ci_entry.py smoke incoming/package.tar.gz
+      - run: python3 12_smoke.py incoming/package.tar.gz
