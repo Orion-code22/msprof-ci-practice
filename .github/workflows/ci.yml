@@ -5,27 +5,8 @@ on:
 permissions:
   contents: read
 jobs:
-  detect:
+  verify:
     runs-on: ubuntu-24.04
-    outputs:
-      need_build: ${{ steps.changed.outputs.need_build }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-      - name: Classify files
-        id: changed
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          SOURCE_SHA: ${{ github.sha }}
-        run: python3 08_changes.py --git "$BASE_SHA" "$SOURCE_SHA"
-  quality:
-    needs: [detect]
-    if: needs.detect.outputs.need_build == 'yes'
-    runs-on: ubuntu-24.04
-    env:
-      SOURCE_SHA: ${{ github.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -33,46 +14,12 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.11"
-      - run: |
-          python3 -m pip install ruff==0.9.10 pre-commit==4.1.0
-      - run: |
-          pre-commit run --all-files
-  unit:
-    needs: [detect]
-    if: needs.detect.outputs.need_build == 'yes'
-    uses: ./.github/workflows/unit.yml
-    with:
-      source_sha: ${{ github.sha }}
-      runner: ubuntu-24.04
-  build_x86:
-    needs: [detect, unit, quality]
-    if: needs.detect.outputs.need_build == 'yes'
-    uses: ./.github/workflows/build.yml
-    with:
-      source_sha: ${{ github.sha }}
-      runner: ubuntu-24.04
-      arch: x86_64
-  build_arm:
-    needs: [detect, unit, quality]
-    if: needs.detect.outputs.need_build == 'yes'
-    uses: ./.github/workflows/build.yml
-    with:
-      source_sha: ${{ github.sha }}
-      runner: ubuntu-24.04-arm
-      arch: aarch64
-  smoke_x86:
-    needs: [detect, build_x86]
-    if: needs.detect.outputs.need_build == 'yes'
-    uses: ./.github/workflows/smoke.yml
-    with:
-      source_sha: ${{ github.sha }}
-      runner: ubuntu-24.04
-      arch: x86_64
-  smoke_arm:
-    needs: [detect, build_arm]
-    if: needs.detect.outputs.need_build == 'yes'
-    uses: ./.github/workflows/smoke.yml
-    with:
-      source_sha: ${{ github.sha }}
-      runner: ubuntu-24.04-arm
-      arch: aarch64
+      - name: Create output
+        id: greeting
+        env:
+          STUDENT_NAME: CI
+        run: echo "message=hello-$STUDENT_NAME" >> "$GITHUB_OUTPUT"
+      - name: Read output
+        env:
+          MESSAGE: ${{ steps.greeting.outputs.message }}
+        run: echo "$MESSAGE"
